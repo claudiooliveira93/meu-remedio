@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Meu Remédio</title>
+</head>
+
+<body>
+  <h1>Controle de Remédio</h1>
+
+  <button onclick="ativarNotificacoes()">
+    Ativar notificações
+  </button>
+
+  <script>
+    // REGISTRA O PORTEIRO
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(() => console.log('Porteiro ativo'))
+        .catch(() => console.log('Erro no porteiro'));
+    }
+
+    // BOTÃO
+    async function ativarNotificacoes() {
+      const perm = await Notification.requestPermission();
+
+      if (perm === 'granted') {
+        enviarNotificacao();
+      } else {
+        alert('Você bloqueou as notificações');
+      }
+    }
+
+    // TOCAR A CAMPAINHA
+    async function enviarNotificacao() {
+      const reg = await navigator.serviceWorker.ready;
+
+      reg.showNotification('Funcionou 🎉', {
+        body: 'Essa é sua primeira notificação!'
+      });
+    }
+  </script>
+</body>
+</html>
