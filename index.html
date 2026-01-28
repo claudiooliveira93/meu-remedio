@@ -1,44 +1,713 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-  <meta charset="UTF-8">
-  <title>Meu Remédio</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Med Tracker - Controle Diário</title>
+    
+    <!-- Meta tags para PWA -->
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/822/822143.png">
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 2rem;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 1rem;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem 1rem;
+            border-radius: 0 0 1.5rem 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .stock-display {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.75rem 1.5rem;
+            border-radius: 1rem;
+            display: inline-block;
+            margin-top: 1rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .stock-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .alert-banner {
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.5s ease-in-out;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reminder-card {
+            background: var(--card);
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .reminder-info h3 { font-size: 1rem; }
+        .reminder-info p { font-size: 0.8rem; color: var(--text-muted); }
+
+        .toggle-btn {
+            background: var(--border);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: var(--success);
+            color: white;
+        }
+
+        .calendar-card {
+            background: var(--card);
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+        }
+
+        .month-display {
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-transform: capitalize;
+        }
+
+        .nav-btn {
+            background: #f1f5f9;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day-name {
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            padding-bottom: 0.5rem;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .day:hover { background-color: #f1f5f9; }
+        .day.today { border: 2px solid var(--primary); font-weight: bold; }
+        .day.empty { cursor: default; }
+
+        .day.taken {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .day.taken::after {
+            content: '✓';
+            font-size: 0.6rem;
+            position: absolute;
+            bottom: 2px;
+        }
+
+        .day.missed {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal {
+            background: var(--card);
+            width: 100%;
+            max-width: 400px;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+            padding: 5px;
+        }
+
+        .btn {
+            padding: 1rem 0.8rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 3px solid transparent;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-secondary { background: var(--border); color: var(--text-main); }
+        .btn-confirm { background: var(--primary); color: white; }
+
+        .btn.selected-taken {
+            border-color: #15803d;
+            box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+        }
+
+        .btn.selected-missed {
+            border-color: #b91c1c;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3);
+        }
+
+        .stock-control {
+            border-top: 1px solid var(--border);
+            padding-top: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .stock-input-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .counter-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stock-input {
+            font-size: 1.5rem;
+            font-weight: bold;
+            width: 80px;
+            text-align: center;
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.25rem;
+            color: var(--primary);
+            outline: none;
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 1.5rem;
+        }
+    </style>
 </head>
-
 <body>
-  <h1>Controle de Remédio</h1>
 
-  <button onclick="ativarNotificacoes()">
-    Ativar notificações
-  </button>
+    <header>
+        <h1>Med Tracker</h1>
+        <div class="stock-display">
+            Restantes: <span class="stock-number" id="header-stock">0</span>
+        </div>
+    </header>
 
-  <script>
-    // REGISTRA O PORTEIRO
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('service-worker.js')
-        .then(() => console.log('Porteiro ativo'))
-        .catch(() => console.log('Erro no porteiro'));
-    }
+    <div class="container">
+        <div id="status-alert" class="alert-banner">
+            <span style="font-size: 1.2rem">⚠️</span>
+            <span>Você ainda não registrou o remédio de hoje!</span>
+        </div>
 
-    // BOTÃO
-    async function ativarNotificacoes() {
-      const perm = await Notification.requestPermission();
+        <div class="reminder-card">
+            <div class="reminder-info">
+                <h3>Alertas do Sistema</h3>
+                <p id="reminder-desc">Notificar ao abrir o navegador.</p>
+            </div>
+            <button id="notify-toggle" class="toggle-btn" onclick="toggleNotifications()">Ativar</button>
+        </div>
 
-      if (perm === 'granted') {
-        enviarNotificacao();
-      } else {
-        alert('Você bloqueou as notificações');
-      }
-    }
+        <div class="calendar-card">
+            <div class="calendar-header">
+                <button class="nav-btn" onclick="changeMonth(-1)">❮</button>
+                <div class="month-display" id="month-name">Mês atual</div>
+                <button class="nav-btn" onclick="changeMonth(1)">❯</button>
+            </div>
+            <div class="calendar-grid" id="calendar-body"></div>
+        </div>
+        <p class="footer-note">Toque numa data para gerenciar.</p>
+    </div>
 
-    // TOCAR A CAMPAINHA
-    async function enviarNotificacao() {
-      const reg = await navigator.serviceWorker.ready;
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-title" id="modal-date-text">01 de Janeiro</div>
+            <div class="btn-group">
+                <button id="btn-taken" class="btn btn-success" onclick="updateDayStatus('taken')">Tomei</button>
+                <button id="btn-missed" class="btn btn-danger" onclick="updateDayStatus('missed')">Não tomei</button>
+            </div>
+            <div class="stock-control">
+                <p style="font-weight: bold; margin-bottom: 0.5rem;">Estoque Atual</p>
+                <div class="stock-input-container">
+                    <button class="counter-btn" onclick="adjustStock(-1)">-</button>
+                    <input type="number" id="stock-input" class="stock-input" oninput="manualStockEntry(this.value)">
+                    <button class="counter-btn" onclick="adjustStock(1)">+</button>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-confirm" style="width: 100%;" onclick="closeModal()">Confirmar</button>
+                <button class="btn btn-secondary" style="width: 100%;" onclick="cancelChanges()">Cancelar</button>
+            </div>
+        </div>
+    </div>
 
-      reg.showNotification('Funcionou 🎉', {
-        body: 'Essa é sua primeira notificação!'
-      });
-    }
-  </script>
+    <script>
+        // --- ESTADO DO APP ---
+        let appState = {
+            stock: 0,
+            history: {}, 
+            selectedDate: null,
+            viewMonth: new Date().getMonth(),
+            viewYear: new Date().getFullYear(),
+            notificationsEnabled: false
+        };
+
+        let modalSnapshot = { stock: 0, status: null };
+
+        // --- INICIALIZAÇÃO ---
+        window.addEventListener('load', async () => {
+            loadData();
+            renderCalendar();
+            updateUI();
+            
+            // Registra o PWA e aguarda o Service Worker estar pronto
+            await registerPWA();
+            
+            // Verificação inicial de status
+            setTimeout(checkTodayStatus, 2000); 
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                checkTodayStatus();
+            }
+        });
+
+        function loadData() {
+            const saved = localStorage.getItem('medTrackerData');
+            if (saved) {
+                appState = { ...appState, ...JSON.parse(saved) };
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('medTrackerData', JSON.stringify({
+                stock: appState.stock,
+                history: appState.history,
+                notificationsEnabled: appState.notificationsEnabled
+            }));
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('header-stock').innerText = appState.stock;
+            const stockInp = document.getElementById('stock-input');
+            if (stockInp) stockInp.value = appState.stock;
+            updateNotifyButtonUI();
+        }
+
+        // --- NOTIFICAÇÕES (LÓGICA REFORMULADA) ---
+
+        function updateNotifyButtonUI() {
+            const btn = document.getElementById('notify-toggle');
+            const desc = document.getElementById('reminder-desc');
+            
+            if (!("Notification" in window)) {
+                btn.innerText = 'Indisponível';
+                btn.disabled = true;
+                return;
+            }
+
+            console.log("[NOTIFY] Status atual da permissão:", Notification.permission);
+
+            if (Notification.permission === 'granted' && appState.notificationsEnabled) {
+                btn.innerText = 'Ativo';
+                btn.classList.add('active');
+                desc.innerText = 'Lembretes via sistema ativados.';
+            } else {
+                btn.innerText = 'Ativar';
+                btn.classList.remove('active');
+                desc.innerText = 'Notificar ao abrir o navegador.';
+            }
+        }
+
+        async function toggleNotifications() {
+            if (!("Notification" in window)) {
+                console.warn("[NOTIFY] Navegador não suporta notificações.");
+                return;
+            }
+
+            console.log("[NOTIFY] Solicitando permissão...");
+            const permission = await Notification.requestPermission();
+            console.log("[NOTIFY] Resultado da permissão:", permission);
+
+            if (permission === "granted") {
+                appState.notificationsEnabled = true;
+                saveData();
+                // Notificação de teste imediata usando Service Worker
+                await sendNotification(
+                    "Med Tracker Ativado!", 
+                    "Você receberá alertas sempre que abrir o app e esquecer o remédio."
+                );
+            } else {
+                appState.notificationsEnabled = false;
+                saveData();
+                alert("Você precisa permitir notificações para usar esta funcionalidade.");
+            }
+        }
+
+        async function sendNotification(title, body) {
+            if (Notification.permission !== "granted" || !appState.notificationsEnabled) {
+                console.log("[NOTIFY] Envio cancelado: sem permissão ou desativado.");
+                return;
+            }
+
+            try {
+                // REGRA OBRIGATÓRIA: Usar registration.showNotification() e aguardar SW Ready
+                const registration = await navigator.serviceWorker.ready;
+                console.log("[NOTIFY] Service Worker pronto. Enviando notificação:", title);
+                
+                await registration.showNotification(title, {
+                    body: body,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/822/822143.png',
+                    badge: 'https://cdn-icons-png.flaticon.com/512/822/822143.png',
+                    vibrate: [200, 100, 200],
+                    tag: 'medication-alert',
+                    renotify: true
+                });
+                
+                console.log("[NOTIFY] Notificação disparada com sucesso.");
+            } catch (err) {
+                console.error("[NOTIFY] Erro ao disparar via SW:", err);
+                // Fallback apenas se o SW falhar drasticamente
+                if (Notification.permission === "granted") {
+                    new Notification(title, { body });
+                }
+            }
+        }
+
+        function checkTodayStatus() {
+            const now = new Date();
+            const todayStr = formatDate(now.getFullYear(), now.getMonth(), now.getDate());
+            const alertBanner = document.getElementById('status-alert');
+            
+            if (appState.history[todayStr] !== 'taken') {
+                alertBanner.style.display = 'flex';
+                sendNotification("Lembrete de Hoje", "Atenção: você ainda não registrou o uso do seu remédio hoje!");
+            } else {
+                alertBanner.style.display = 'none';
+            }
+        }
+
+        // --- CALENDÁRIO ---
+        function changeMonth(offset) {
+            let newMonth = appState.viewMonth + offset;
+            let newYear = appState.viewYear;
+            if (newMonth < 0) { newMonth = 11; newYear--; }
+            else if (newMonth > 11) { newMonth = 0; newYear++; }
+            appState.viewMonth = newMonth;
+            appState.viewYear = newYear;
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar-body');
+            const monthLabel = document.getElementById('month-name');
+            container.innerHTML = '';
+            const year = appState.viewYear;
+            const month = appState.viewMonth;
+            const now = new Date();
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            monthLabel.innerText = `${monthNames[month]} ${year}`;
+            const daysShort = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+            daysShort.forEach(d => {
+                const div = document.createElement('div');
+                div.className = 'day-name';
+                div.innerText = d;
+                container.appendChild(div);
+            });
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            for (let i = 0; i < firstDay; i++) {
+                container.appendChild(document.createElement('div')).className = 'day empty';
+            }
+            for (let i = 1; i <= daysInMonth; i++) {
+                const div = document.createElement('div');
+                div.className = 'day';
+                div.innerText = i;
+                const dateStr = formatDate(year, month, i);
+                if (appState.history[dateStr] === 'taken') div.classList.add('taken');
+                if (appState.history[dateStr] === 'missed') div.classList.add('missed');
+                if (i === now.getDate() && month === now.getMonth() && year === now.getFullYear()) div.classList.add('today');
+                div.onclick = () => openModal(dateStr, i, monthNames[month]);
+                container.appendChild(div);
+            }
+        }
+
+        function formatDate(y, m, d) {
+            return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        // --- MODAL ---
+        function openModal(dateStr, dayNum, monthName) {
+            appState.selectedDate = dateStr;
+            modalSnapshot = { stock: appState.stock, status: appState.history[dateStr] || null };
+            document.getElementById('modal-date-text').innerText = `${dayNum} de ${monthName}`;
+            updateButtonSelectionUI(appState.history[dateStr]);
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('modal').style.display = 'none'; checkTodayStatus(); }
+
+        function cancelChanges() {
+            appState.stock = modalSnapshot.stock;
+            appState.history[appState.selectedDate] = modalSnapshot.status;
+            if (!modalSnapshot.status) delete appState.history[appState.selectedDate];
+            saveData();
+            renderCalendar();
+            closeModal();
+        }
+
+        function updateButtonSelectionUI(status) {
+            document.getElementById('btn-taken').classList.toggle('selected-taken', status === 'taken');
+            document.getElementById('btn-missed').classList.toggle('selected-missed', status === 'missed');
+        }
+
+        function updateDayStatus(status) {
+            const prev = appState.history[appState.selectedDate];
+            if (prev === status) return;
+            if (status === 'taken') { if (appState.stock > 0) appState.stock--; }
+            else if (prev === 'taken') { appState.stock++; }
+            appState.history[appState.selectedDate] = status;
+            saveData();
+            renderCalendar();
+            updateButtonSelectionUI(status);
+        }
+
+        function adjustStock(amt) {
+            appState.stock = Math.max(0, Math.min(100, parseInt(appState.stock) + amt));
+            saveData();
+        }
+
+        function manualStockEntry(v) {
+            appState.stock = Math.max(0, Math.min(100, parseInt(v) || 0));
+            saveData();
+        }
+
+        // --- SERVICE WORKER REGISTRATION (REFORMULADO) ---
+        async function registerPWA() {
+            if (!('serviceWorker' in navigator)) {
+                console.warn("[PWA] Service Workers não são suportados neste navegador.");
+                return;
+            }
+
+            try {
+                // Criação dinâmica do Service Worker via Blob
+                const swCode = `
+                    const CACHE_NAME = 'medtracker-v12';
+                    const ASSETS = ['./', 'index.html'];
+
+                    self.addEventListener('install', (event) => {
+                        event.waitUntil(
+                            caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+                        );
+                        self.skipWaiting();
+                    });
+
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(clients.claim());
+                    });
+
+                    self.addEventListener('fetch', (event) => {
+                        event.respondWith(
+                            caches.match(event.request).then((response) => {
+                                return response || fetch(event.request);
+                            })
+                        );
+                    });
+
+                    self.addEventListener('notificationclick', (event) => {
+                        event.notification.close();
+                        event.waitUntil(
+                            clients.matchAll({ type: 'window' }).then((clientList) => {
+                                for (const client of clientList) {
+                                    if (client.url === '/' && 'focus' in client) return client.focus();
+                                }
+                                if (clients.openWindow) return clients.openWindow('/');
+                            })
+                        );
+                    });
+                `;
+
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(blob);
+
+                console.log("[PWA] Registrando Service Worker...");
+                const registration = await navigator.serviceWorker.register(swUrl);
+                console.log("[PWA] Service Worker registrado com sucesso. Escopo:", registration.scope);
+
+                // Manifesto dinâmico
+                const manifest = {
+                    "name": "Med Tracker",
+                    "short_name": "MedTracker",
+                    "start_url": ".",
+                    "display": "standalone",
+                    "background_color": "#f8fafc",
+                    "theme_color": "#4f46e5",
+                    "icons": [{
+                        "src": "https://cdn-icons-png.flaticon.com/512/822/822143.png",
+                        "sizes": "512x512",
+                        "type": "image/png"
+                    }]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+
+            } catch (err) {
+                console.error("[PWA] Erro ao registrar Service Worker:", err);
+            }
+        }
+    </script>
 </body>
 </html>
